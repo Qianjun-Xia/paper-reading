@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>【arXiv&#x27;2026】LocoMan: A Large-Scale Dataset and Benchmark for Whole-Body Humanoid Loco-Manipulation</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<style>
+:root{
+  --bg:#f7f7f8; --panel:#ffffff; --ink:#1a1a1f; --muted:#6a6a76;
+  --line:#e6e6ea; --accent:#4f46e5; --accent-soft:#eef0ff;
+  --spice:#e0453a; --spice-bg:#fff2f0; --spice-line:#f4b8b2;
+  --pill:#eef0ff; --pill-ink:#4338ca; --done:#0f9d58; --todo:#b58100;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e0e12; --panel:#17171d; --ink:#e9e9ef; --muted:#9a9aa8;
+  --line:#26262f; --accent:#8b83ff; --accent-soft:#1e1c33;
+  --spice:#ff7a70; --spice-bg:#2a1614; --spice-line:#5c2a26;
+  --pill:#221f3a; --pill-ink:#b9b2ff; --done:#3ddc84; --todo:#e0b64d;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+}}
+[data-theme=light]{color-scheme:light;--bg:#f7f7f8;--panel:#fff;--ink:#1a1a1f;--muted:#6a6a76;--line:#e6e6ea;--accent:#4f46e5;--accent-soft:#eef0ff;--spice:#e0453a;--spice-bg:#fff2f0;--spice-line:#f4b8b2;--pill:#eef0ff;--pill-ink:#4338ca;--done:#0f9d58;--todo:#b58100;}
+[data-theme=dark]{color-scheme:dark;--bg:#0e0e12;--panel:#17171d;--ink:#e9e9ef;--muted:#9a9aa8;--line:#26262f;--accent:#8b83ff;--accent-soft:#1e1c33;--spice:#ff7a70;--spice-bg:#2a1614;--spice-line:#5c2a26;--pill:#221f3a;--pill-ink:#b9b2ff;--done:#3ddc84;--todo:#e0b64d;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:50;transition:width .1s}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;
+  padding:12px 20px;background:color-mix(in srgb,var(--panel) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .home{font-weight:600}
+.spacer{flex:1}
+.theme-btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px;
+  display:grid;grid-template-columns:220px 1fr;gap:36px}
+.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh-100px);overflow:auto;
+  font-size:14px;border-left:2px solid var(--line);padding-left:14px}
+.toc a{display:block;color:var(--muted);padding:3px 0}
+.toc a:hover,.toc a.active{color:var(--accent);text-decoration:none}
+.content{min-width:0}
+h1.title{font-size:28px;line-height:1.35;margin:0 0 18px}
+.meta-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:16px 18px;margin-bottom:22px;box-shadow:var(--shadow)}
+.meta-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.pill{background:var(--pill);color:var(--pill-ink);border-radius:999px;
+  padding:3px 10px;font-size:12.5px;font-weight:500}
+.status{border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:600}
+.status.done{background:color-mix(in srgb,var(--done) 18%,transparent);color:var(--done)}
+.status.todo{background:color-mix(in srgb,var(--todo) 18%,transparent);color:var(--todo)}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 22px}
+.meta-row{display:flex;gap:10px;font-size:14px;padding:3px 0;border-top:1px dashed var(--line)}
+.meta-k{color:var(--muted);min-width:120px}
+.meta-v{color:var(--ink);word-break:break-word}
+.link-btn{background:var(--accent-soft);border-radius:7px;padding:2px 9px;font-size:13px}
+details.section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  margin:12px 0;box-shadow:var(--shadow);overflow:hidden}
+details.section>summary{cursor:pointer;list-style:none;padding:14px 18px;font-weight:600;
+  font-size:16.5px;display:flex;align-items:center;gap:10px;user-select:none}
+details.section>summary::-webkit-details-marker{display:none}
+details.section>summary::before{content:"▸";color:var(--accent);font-size:12px;transition:transform .15s}
+details.section[open]>summary::before{transform:rotate(90deg)}
+details.section .md{padding:2px 18px 16px}
+details.spicy{border-color:var(--spice-line);background:var(--spice-bg)}
+details.spicy>summary{color:var(--spice)}
+details.spicy>summary::before{content:"🌶";color:var(--spice)}
+.md p{margin:.6em 0}
+.md ul,.md ol{padding-left:1.4em}
+.md li{margin:.25em 0}
+.md table{border-collapse:collapse;width:100%;margin:1em 0;font-size:14.5px;display:block;overflow:auto}
+.md th,.md td{border:1px solid var(--line);padding:7px 11px;text-align:left}
+.md th{background:var(--accent-soft)}
+.md code{background:var(--pill);color:var(--pill-ink);border-radius:5px;padding:1px 6px;font-size:.9em}
+.md pre{margin:1em 0;border-radius:10px;overflow:auto}
+.md pre code{display:block;background:#282c34;color:#abb2bf;padding:14px 16px;border-radius:10px;font-size:13.5px}
+.md blockquote{border-left:3px solid var(--accent);margin:1em 0;padding:.2em 1em;color:var(--muted)}
+.md img{max-width:100%;border-radius:10px;border:1px solid var(--line)}
+.md h3,.md h4{margin:1.1em 0 .4em}
+.katex-display{overflow:auto hidden;padding:2px 0}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.toc{display:none}}
+
+.chat-toggle{margin-left:auto;border:none;background:transparent;cursor:pointer;
+  font-size:15px;opacity:.55;position:relative;padding:2px 4px}
+.chat-toggle:hover{opacity:1}
+details[open]>summary .chat-toggle.active{opacity:1}
+.chat-badge{position:absolute;top:-3px;right:-6px;min-width:15px;height:15px;
+  background:var(--accent);color:#fff;border-radius:8px;font-size:10px;line-height:15px;
+  padding:0 4px;display:none}
+.chat-badge.show{display:inline-block}
+.chat{border-top:1px dashed var(--line);margin:2px 18px 14px;padding-top:10px}
+.chat[hidden]{display:none}
+.chat-log{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:14.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--pill);color:var(--ink);border-bottom-left-radius:4px}
+.msg.bot .katex{color:var(--ink)}
+.msg.err{align-self:flex-start;background:var(--spice-bg);color:var(--spice);border:1px solid var(--spice-line)}
+.msg.pending{opacity:.6;font-style:italic}
+.msg.bot pre{background:#282c34;color:#abb2bf;padding:10px 12px;border-radius:8px;overflow:auto;font-size:13px}
+.msg.bot code{background:rgba(127,127,127,.18);border-radius:4px;padding:1px 5px}
+.chat-input{display:flex;gap:8px;align-items:flex-end}
+.chat-q{flex:1;resize:vertical;min-height:40px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:9px;background:var(--panel);color:var(--ink);font:14px/1.5 inherit}
+.chat-send{border:none;background:var(--accent);color:#fff;border-radius:9px;
+  padding:9px 16px;cursor:pointer;font-size:14px;white-space:nowrap}
+.chat-send:disabled{opacity:.5;cursor:not-allowed}
+.srv{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.srv .dot{width:8px;height:8px;border-radius:50%;background:var(--todo)}
+.srv.up .dot{background:var(--done)}
+.srv.down .dot{background:var(--spice)}
+.model-sel{border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:8px;padding:5px 8px;font-size:13px}
+/* selection-to-ask highlights + anchored threads */
+mark.hl{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;
+  border-radius:3px;padding:0 1px;cursor:pointer;
+  box-decoration-break:clone;-webkit-box-decoration-break:clone}
+mark.hl:hover{background:color-mix(in srgb,var(--accent) 34%,transparent)}
+mark.hl.active{background:color-mix(in srgb,var(--accent) 44%,transparent);
+  box-shadow:0 0 0 1px var(--accent)}
+mark.hl.hl-blk{display:block}
+.hl-ask{position:absolute;z-index:60;border:none;background:var(--accent);color:#fff;
+  border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;box-shadow:var(--shadow)}
+.hl-ask[hidden]{display:none}
+.hl-panel{position:absolute;z-index:55;width:440px;height:440px;
+  min-width:300px;min-height:240px;max-width:calc(100vw - 24px);
+  resize:both;overflow:hidden;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow);padding:12px}
+.hl-head{display:flex;gap:8px;align-items:flex-start;margin-bottom:9px;flex:0 0 auto}
+.hl-quote{flex:1;font-size:12.5px;color:var(--muted);font-style:italic;
+  border-left:3px solid var(--accent);padding-left:8px;line-height:1.5;
+  max-height:64px;overflow:auto}
+.hl-actions{display:flex;gap:2px}
+.hl-actions button{border:none;background:transparent;cursor:pointer;font-size:14px;opacity:.55;padding:2px 3px}
+.hl-actions button:hover{opacity:1}
+.hl-drag{cursor:move;user-select:none}
+.hl-log{flex:1 1 auto;display:flex;flex-direction:column;gap:9px;
+  min-height:60px;overflow:auto;margin-bottom:9px}
+.hl-panel .chat-input{flex:0 0 auto}
+.pr-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:70;
+  background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:var(--shadow)}
+</style>
+</head><body>
+<div class="progress"></div>
+<div class="topbar">
+  <a class="home" href="index.html">← 论文索引</a>
+  <a class="home reader-link" href="【arXiv&#x27;2026】locoman.reader.html">📖 精读 PDF</a>
+  <div class="spacer"></div>
+  <span class="srv down" id="srv"><span class="dot"></span><span class="srv-t">检测本地服务…</span></span>
+  <select class="model-sel" id="modelSel" title="对话使用的模型">
+    <option value="sonnet">Sonnet</option>
+    <option value="opus">Opus</option>
+    <option value="haiku">Haiku</option>
+  </select>
+  <button class="theme-btn" id="themeBtn">🌓 主题</button>
+</div>
+<script id="chat-data" type="application/json">{}</script>
+<div class="wrap">
+  <nav class="toc"><a href="#sec-1">TL;DR</a><a href="#sec-2">毒舌评论</a><a href="#sec-3">Research Question</a><a href="#sec-4">Motivation and Basic Idea</a><a href="#sec-5">Background</a><a href="#sec-6">Assumptions / Setup (Optional)</a><a href="#sec-7">Method</a><a href="#sec-8">Evaluation</a><a href="#sec-9">Key Artifacts</a><a href="#sec-10">Findings</a><a href="#sec-11">Strengths</a><a href="#sec-12">Limitations</a><a href="#sec-13">My Takeaways</a><a href="#sec-14">Related Papers</a><a href="#sec-15">Open Questions</a></nav>
+  <main class="content">
+    <h1 class="title">【arXiv&#x27;2026】LocoMan: A Large-Scale Dataset and Benchmark for Whole-Body Humanoid Loco-Manipulation</h1>
+    <div class="meta-card"><div class="meta-top"><span class="status done">DONE</span><div class="tags"><span class="pill">Benchmark</span><span class="pill">Dataset</span><span class="pill">Humanoid</span><span class="pill">Loco-Manipulation</span><span class="pill">Whole-Body Control</span><span class="pill">VLA</span><span class="pill">World Action Model</span><span class="pill">Sim2Real</span><span class="pill">Gaussian Splatting</span><span class="pill">Teleoperation</span><span class="pill">Unitree G1</span><span class="pill">SONIC</span><span class="pill">ScaleBFM</span><span class="pill">MuJoCo</span><span class="pill">Isaac Sim</span><span class="pill">Generalization</span><span class="pill">Real-Robot</span></div></div><div class="meta-grid"><div class="meta-row"><span class="meta-k">Authors</span><span class="meta-v">Tengjie Zhu\*, Guanzhu Ren\*, Tianshuo Yang\*, Fulong Liu\*, Yuyao Zhu\*, Jiancong Ma, Jiacheng Yang, Guanyu Cai, Quanbao Lin, Zhongshan Liu, Ru Ying, Ping Luo, Xiaokang Yang, Liang Xu†, Yichao Yan‡, Yao Mu‡(上海交通大学、香港大学、阿联酋大学、浙江大学、百度、北京中关村学院;\* 共同一作,† 项目负责人,‡ 共同通讯)</span></div><div class="meta-row"><span class="meta-k">Venue / Year</span><span class="meta-v">arXiv preprint,2026(arXiv:2612.01678v2,v1 于 2026-12-01,v2 于 2026-12-02,cs.RO);正式发表 venue Unknown</span></div><div class="meta-row"><span class="meta-k">Paper</span><span class="meta-v"><a class="link-btn" href="https://arxiv.org/abs/2612.01678 (读的是 v2,PDF 26 页:正文第 1–9 页,参考文献第 9–11 页,附录 A–D 第 12–26 页;全文已读)。入口是项目页 https://zhutengjie.github.io/LocoMan_page/" target="_blank" rel="noopener">Paper ↗</a></span></div><div class="meta-row"><span class="meta-k">Code</span><span class="meta-v"><a class="link-btn" href="https://github.com/LocoManBench/LocoMan (2026-12-17 访问时已公开;GitHub 上未检测到 license 文件)。目前只放出 36 个任务的评测(README 称为 LocoMan-Base),121 个任务的完整评测标注为 Coming Soon" target="_blank" rel="noopener">Code ↗</a></span></div><div class="meta-row"><span class="meta-k">Dataset / Artifact</span><span class="meta-v"><a class="link-btn" href="https://huggingface.co/datasets/Zhutengjie/LocoMan 。全部 121 个任务的 CSV 轨迹已放出(README:14,573 条记录,7,737,166 帧,206 GB);渲染好的训练集和可重放的场景快照只覆盖 36 个任务;3DGS 背景放出 65 个;另有 WB-WAM 和 GR00T N1.7 的权重" target="_blank" rel="noopener">Dataset / Artifact ↗</a></span></div><div class="meta-row"><span class="meta-k">Scope / Subfield</span><span class="meta-v">Benchmark / Dataset,人形全身移动操作 (Humanoid Loco-Manipulation)</span></div></div></div>
+    <details class="section" id="sec-1" open data-section="TL;DR"><summary>TL;DR<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>LocoMan 是一个 Unitree G1 人形机器人的仿真 benchmark 加演示数据集:121 个任务分六类(下肢控制、上肢操作、姿态适应、全身协调、双臂协调、长程执行),14,510 条全身遥操作演示(42.37 小时),再用 384 个 3DGS 场景做背景和视觉随机化。论文在上面做了四件事:比较六个 VLA / WAM 策略;把低层控制器从 SONIC 换成 ScaleBFM;4 个任务的零样本 sim-to-real;8 个未见任务的泛化。
+
+主要结果:WB-WAM 总分 62.95% 排第一,GR00T N1.7 和 π0.5 都在 48% 左右;换成 ScaleBFM 后总分掉到 17–21%;真机四个任务的平均成功率 47.50%,对应的仿真是 53.75%;未见任务里换物体最高 40%,技能重组不超过 5%。
+
+对当前研究线的价值:和上一篇 HumanoidDojo 用的是同一个机器人、同一个低层控制器,但补上了它缺的三样东西(换控制器、对应任务上的 sim-to-real、未见任务)。两篇放在一起读,最有用的是互相当对照。不过这篇的总分口径偏宽,几项&quot;补上&quot;的实验证据也比标题说的薄。
+
+标注说明:下文标「我的计算」的数字是我用附录表 12–17 的逐任务结果复算的,不是论文报告的。标「README」的信息来自代码仓库和数据集的说明(2026-12-17 访问)。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section spicy" id="sec-2" open data-section="毒舌评论"><summary>毒舌评论<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- **「121 个任务」里大量是同一个动作换个物体。** 下肢控制的 22 个任务里,11 个是「踩踏板打开垃圾桶盖」(换 11 个不同的桶),6 个是跨过障碍物。姿态适应的 25 个任务里 12 个是洒水壶,其中 8 个是「把洒水壶从地上放到桌上」。双臂协调的 23 个里 8 个是「打开顶层抽屉放进一个物体」。按动作结构归并,121 个任务大约是五十多个模板(我的粗略归并,合并尺度不同会有出入)。最能代表「全身协调」的跪下捡东西再站起来只有 4 个任务,六个策略的成功率全部不超过 15%。
+- **计分口径偏宽,总分被抬高。** 四个事实叠在一起:
+  - 成功在第一个满足判据的控制步就锁定,不要求保持或稳定,rollout 随即结束(附录 C.2)。任务 7、17、21 的指令写的是「跨过去并站稳」,但跨障判据只检查骨盆和双脚越过障碍物的远端边界。按字面,跨过去之后摔倒也算成功。
+  - 开桶盖的判据是盖子角度超过 30°,表 9 原文写明「不要求脚接触」。
+  - 下肢控制这一类是送分题:22 个任务里 13 个是六个策略全部 ≥ 80%,踩踏板的 11 个任务各策略平均 89–93%。去掉这一类,最后一名 Ψ0 的总分从 27.28 掉到 15.52,OpenWAM 从 30.85 掉到 20.13(我的计算)。
+  - 长程任务报的是完成子目标的比例,不是成功率;13 个长程任务里 6 个只有 2 个子目标,做完第一步就拿 50%。总分是 108 个成功率和 13 个子目标比例混在一起平均的。长程任务的完整成功率全文没有出现。
+- **换控制器的实验是不对称的,撑不起「低层跟踪偏差导致任务失败」这个结论。** 演示是用 SONIC 遥操作采的。ScaleBFM 配置下,高层学的目标是从「SONIC 执行出来的机器人轨迹」里取的五个关键点位姿。表 5 比的是两个控制器在「数据集目标轨迹」上的跟踪误差(SONIC 1.6 mm,ScaleBFM 7.6 mm),但没有定义目标轨迹是什么;如果是数据集里记录的机器人轨迹,那 SONIC 是在复现自己的输出(我的推断)。同时变的还有动作表示(64 维隐 token 换成 47 维显式位姿)。这组实验能说明的是「用 A 控制器采的演示搬到 B 控制器上不好用」,这本身有价值,但不是「SONIC 跟得更准」。
+- **sim-to-real 的定量证据是 4 个点,而且是三个策略的平均。** 图 7 每个任务只给三个策略的平均成功率,真机每个策略每个任务 10 次。论文要回答的是「仿真评测能否反映真机表现」,但没有给分策略的仿真与真机对照,所以最关键的那个问题(仿真里的排名到真机还成不成立)没有数据。结论里的「高保真零样本迁移」靠的是 4 个任务均值接近,加一张定性对比图。
+- **表 1 的规模对比漏掉了更大的同期工作。** 表 1 只和 SIMPLE、OASIS、HumanoidArena 比。LocoManiLab(arXiv:2610.30876,早六周)的摘要写的是 234 个任务、51.5 小时仿真遥操作、12 个策略、5 个控制器、未见任务和场景划分、3 个与真机对应的任务;HUMANO(arXiv:2611.41337,早一天)是 100 个任务。两篇都没有被引用。LocoManiLab 的摘要还写了仿真和真机上的策略排名相近,正是本文 sim-to-real 部分缺的那种证据。我只读了这两篇的摘要,任务口径和遥操作方式可能不同。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-3"  data-section="Research Question"><summary>Research Question<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 研究对象:人形机器人(Unitree G1)在「高层策略 + 低层全身控制器」分层架构下的移动操作,包括数据集、评测和迁移。
+- 小领域范围:人形 loco-manipulation benchmark 与遥操作数据集。
+- 具体问题(论文自己列的 Q1–Q4):
+  - Q1:现有人形策略的能力边界在哪?
+  - Q2:低层执行如何影响高层策略的表现?
+  - Q3:仿真里训练的技能能在多大程度上迁移到真机?
+  - Q4:学到的全身技能能否泛化到未见任务?
+- 为什么重要:真机评测贵、慢、难复现;已有的仿真工作要么遥操作是上下半身解耦的(SIMPLE),要么任务很少(OASIS 4 个,HumanoidArena 7 个)。
+- 论文边界:单一本体;手被简化成二值开合;单个头部相机;任务平均时长约 10 秒;真机只有 4 个任务。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-4" open data-section="Motivation and Basic Idea"><summary>Motivation and Basic Idea<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- Motivation:作者认为现有 benchmark 对「需要下半身主动参与、大幅度姿态变化、腿躯干手臂配合」的任务覆盖太少,大规模的全身交互演示数据也稀缺。
+- Basic idea:用沉浸式全身遥操作在仿真里大量采集演示;任务按「主要考察的能力」分成六类;演示同时记录人的指令和机器人与物体的实际轨迹,这样同一份数据可以给不同的控制器接口生成监督信号;背景用 3DGS 场景替换,为零样本迁移到真机做准备。
+- 这个 idea 如何回应 motivation:
+  - 光学动捕加 SONIC,人做什么机器人就跟着做什么,所以能采到踢球、跨障碍、跪下这类下半身动作。
+  - 按能力分类后,可以看出策略在哪类能力上掉分。
+  - 仿真状态以 400 Hz 全量保存,可以重放、重新渲染、换监督目标。
+- 作者给出的证据:表 2 的动作多样性指标(任务间多样性 ITD 2.042,高于 GRAIL、HumanoidArena、SIMPLE);表 3 的六类成绩;表 4、表 5 的控制器对比;图 7 的仿真与真机对照;表 6 的未见任务。
+- 我的判断:
+  - 四个问题问得对,尤其 Q2 和 Q3 是这类 benchmark 最该回答的。数据的保存方式(全量仿真状态加双份监督)是很好的设计。
+  - 但每个问题的实验都只做到「有一组数」的程度:Q2 的对比不对称,Q3 没有分策略的数据,Q4 只有 8 个任务、每个 20 次。
+  - 六类划分比 HumanoidDojo 的三档更有用。它无意中提供了一组干净的对照:踩踏板开桶盖(下肢控制)六策略平均 91%,把桌上物体放进箱子或篮子(上肢操作)54%,而「踩着踏板同时把东西放进桶」(全身协调)只有 29%。如果两步互不影响,预期是 0.91 × 0.54 ≈ 49%。多掉的 20 个点可以归给「两件事要同时做」(我的计算,粗略)。这是我见到的对「全身协调本身有难度」比较直接的证据,论文自己没有做这个分析。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-5"  data-section="Background"><summary>Background<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 背景:SONIC、ScaleBFM 这类通用全身控制器,加上 VLA / WAM 高层策略的分层框架成为主流,需要大规模全身交互演示和统一评测。
+- 问题:真机数据贵;第一人称人类视频有本体差异;仿真里的已有工作任务少或下半身参与少。
+- Gap:缺一个大规模、强调下半身参与和姿态变化、并同时考察控制器依赖、sim-to-real 和未见任务的仿真 benchmark 加数据集。和同期工作相比,这个 gap 是否成立见毒舌评论最后一条。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-6"  data-section="Assumptions / Setup (Optional)"><summary>Assumptions / Setup (Optional)<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 观测空间 / 动作空间:
+  - 观测:左眼头部相机图像(672×376,50 Hz)、语言指令、46 维本体状态(29 个机身关节位置、14 个手指关节位置、3 维重力投影)。
+  - 动作(SONIC 配置):每步 66 维,即 64 维 SONIC motion token 加 2 个手的开合命令;一个 chunk 40 步(0.8 秒)。
+  - 动作(ScaleBFM 配置):每步 47 维,即骨盆、双踝、双腕五个点的位姿(3 维位置加 6 维旋转)加 2 个手的开合命令。
+- 机器人平台、传感器、执行器:改装的 29-DoF G1,两只 7-DoF 三指手,头部相机换成 ZED 2i。手用固定的闭链机构简化,只有开和合。
+- 物体集合、场景、任务范围:301 个物体,来自公开 3D 资产库;另有 6 个用 Rodin 从真实物体重建并调过物理参数,用于真机对应任务。碰撞体用 CoACD 做近似凸分解。
+- 仿真 / 真机假设,标定、重置、人工干预:
+  - MuJoCo 以 2000 Hz 跑物理,400 Hz 存状态;Isaac Sim 负责渲染,机器人和物体叠在 3DGS 背景上。
+  - 评测:每个任务 20 个预先生成的随机配置,变化的是场景、光照和物体相对位置。论文没有说明这 20 个配置与训练演示的配置是否不重合。
+  - 时限:每个任务 10–58 秒,由该任务演示的平均时长决定(倍数没有给出)。
+  - 摔倒判定:骨盆高度低于 0.4 m 或竖直对齐度低于 0.25 持续 0.5 秒,rollout 终止。
+  - 推理频率:GR00T N1.7 和 Ψ0 是 10 Hz,其余 5 Hz。
+- 不覆盖的情况:手指级的灵巧操作;触觉;其它本体;跨房间任务;摔倒和碰撞的单独统计。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-7" open data-section="Method"><summary>Method<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 核心思路:benchmark 论文,方法就是采集管线、任务设计、数据增强和评测协议。
+- 核心思路是怎么想到的:论文没有交代。从引用看,3DGS 重建场景加视觉随机化的做法是受 VLK 启发(作者自述)。
+- 从 motivation 到 method 的逻辑链:要下半身动作 → 遥操作必须是全身的,所以用光学动捕驱动 SONIC → 操作员需要空间感,所以做沉浸式 VR 渲染 → 要支持不同控制器,所以同时存人的指令和机器人轨迹 → 要迁移到真机,所以换 3DGS 背景、做随机化、重建真实物体。
+- 关键设计取舍:
+  - 手简化成二值开合。作者的理由是重点在全身动作。代价是:摘要开头把灵巧操作列为 loco-manipulation 的三个要素之一,但这个 benchmark 评测不到手指层面。
+  - 先在 MuJoCo 里采纯物理轨迹,事后再渲染。好处是同一条轨迹可以渲染出多个背景;论文说的「约 200 小时视觉序列」就是 42.37 小时的动作重复渲染出来的,不是新的动作数据。
+  - 各策略按固定的算力预算训练(32 块 A100 跑 48 小时),而不是固定步数。
+- 为什么不是更直接 / 更简单的方案:常见的遥操作是把头部相机画面回传给操作员。这里直接在头显里渲染三维场景,立体视图跟头显运动同步,作者认为深度线索更好。论文没有给两种方式的对照数据。
+- 系统流程、策略 / 模型结构或算法步骤:
+  1. 采集:光学动捕得到人的全身动作 → SONIC 的 motion encoder 编成 64 维 token → SONIC 控制仿真里的 G1。以 50 Hz 记录人的参考动作、本体状态和 token。
+  2. 后处理:在 Isaac Sim 里重放轨迹,从 384 个 3DGS 场景(来自 InteriorGS 和 DL3DV-10K)里选与任务相容的背景,随机化光照、相机参数和物体材质,再做图像级增强。
+  3. 训练:六个策略都从官方预训练权重出发,按各自官方的微调协议训练。
+  4. 评测:固定 SONIC,六个策略共用同一套输入输出接口;任务完成与否由仿真状态自动判定。
+- 关键定义 / 公式 / 不变量:
+  - 策略接口(SONIC 配置):$\hat{Z}_t = \pi_\theta(I_t, l, s_t)$,$\hat{Z}_t \in \mathbb{R}^{66\times 40}$。
+  - 策略接口(ScaleBFM 配置):$\hat{A}_t = \pi_\theta(I_t, l, s_t)$,$\hat{A}_t \in \mathbb{R}^{47\times 40}$。位姿表达在以 $t$ 时刻骨盆水平位置和朝向为原点的坐标系里,高度保留世界坐标。
+  - rollout 得分:前 108 个任务 $s_{ij} = b_{ij} \in \{0,1\}$;长程任务(109–121)$s_{ij} = c_{ij}/K_i$,其中 $c_{ij}$ 是获得计分的子目标数,$K_i$ 是该任务的子目标总数(2 到 5 个)。
+  - 任务得分 $S_i = \frac{1}{20}\sum_{j=1}^{20} s_{ij}$;类别得分是类内任务的平均;总分是 $\frac{1}{121}\sum_i S_i$,每个任务等权。
+  - 成功判据(表 9)举例:物体抬起超过 20 cm,且手与物体有接触或手在物体包围盒 10 cm 以内;铰链转过 30° 或抽屉拉出 10 cm 算打开;推椅子是椅子与桌子的距离缩短至少 min(5 cm, 0.1 d₀);跪下捡东西(任务 71、75、79、83)要求物体抬起的同时骨盆高于 0.50 m 且躯干基本竖直;位置容差一般是 30 mm,28 个任务用 8 mm。
+- 实现细节(训练数据、网络、损失、控制频率等):
+  - 每个策略 32 块 A100 训练 48 小时;全局 batch 从 512(OpenWAM)到 4,096(GR00T N1.7、Ψ0)不等;都用 AdamW 和余弦学习率;评测用最后保存的 checkpoint,没有挑 checkpoint。
+  - 可训练的部分各不相同:GR00T N1.7 只训投影层和动作模块,π0.5 全部参数,Ψ0 只训动作模块,三个 WAM 训视频和动作模块。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-8"  data-section="Evaluation"><summary>Evaluation<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 实验思路:四个问题各一组实验。主实验固定 SONIC 比六个策略;然后换控制器;然后上真机;最后测未见任务。
+- 评估指标:成功率(前五类)、子目标完成比例(长程类);跟踪误差;真机成功率。
+- 任务集 / 平台 / 仿真 vs 真机:121 个仿真任务,每个 20 次 rollout;真机 4 个任务,3 个策略,每个 10 次;未见任务 8 个,4 个策略,每个 20 次。
+
+**主结果(表 3,%)**。前五列是成功率,长程执行是子目标完成比例。最后一列是我去掉下肢控制后复算的总分。
+
+| 策略 | 下肢控制 | 姿态适应 | 全身协调 | 上肢操作 | 双臂协调 | 长程执行 | 总分 | 去掉下肢控制 |
+|---|---|---|---|---|---|---|---|---|
+| WB-WAM | 85.68 | 51.00 | 55.67 | 73.91 | 59.78 | 42.04 | 62.95 | 57.89 |
+| GR00T N1.7 | 87.50 | 38.20 | 31.00 | 53.26 | 42.61 | 28.03 | 48.88 | 40.30 |
+| π0.5 | 75.45 | 39.20 | 40.00 | 58.26 | 42.61 | 19.28 | 48.02 | 41.93 |
+| MotionWAM | 71.36 | 24.80 | 34.67 | 36.52 | 32.83 | 15.10 | 37.20 | 29.61 |
+| OpenWAM | 79.09 | 11.80 | 24.67 | 32.39 | 17.83 | 13.32 | 30.85 | 20.13 |
+| Ψ0 | 80.23 | 11.00 | 22.33 | 25.87 | 8.70 | 10.08 | 27.28 | 15.52 |
+
+WB-WAM 的领先是稳的:比 GR00T N1.7 高 14.07 个百分点,对 121 个任务做 bootstrap 的 95% 区间约为 [9.7, 18.7]。GR00T N1.7 和 π0.5 分不开:差 0.86 个点,区间约为 [−4.5, 6.2](我的计算)。
+
+**按动作模板看难度(我的归并和计算,六个策略的平均成功率,%)**
+
+| 模板 | 所属类别 | 任务数 | 六策略平均 | WB-WAM |
+|---|---|---|---|---|
+| 踩踏板打开桶盖 | 下肢控制 | 11 | 91.4 | 91.4 |
+| 跨过障碍物 | 下肢控制 | 6 | 80.4 | 90.8 |
+| 推车、推椅子 | 全身协调 | 4 | 75.2 | 93.8 |
+| 桌上物体放进箱子或篮子 | 上肢操作 | 10 | 54.2 | 92.5 |
+| 罐子上下挪一层架子 | 姿态适应 | 4 | 51.0 | 87.5 |
+| 打开顶层抽屉放进物体 | 双臂协调 | 8 | 47.4 | 77.5 |
+| 踩着踏板同时把物体放进桶 | 全身协调 | 4 | 28.5 | 60.0 |
+| 弯腰把物体放进底层抽屉 | 全身协调 | 3 | 23.9 | 61.7 |
+| 洒水壶从地面放到桌面 | 姿态适应 | 8 | 23.2 | 40.6 |
+| 先掀盖再放进垃圾桶 | 上肢操作 | 3 | 11.4 | 16.7 |
+| 跪下捡起物体再站起来 | 全身协调 | 4 | 8.5 | 8.8 |
+
+**换控制器(表 4、表 5)**
+
+| 高层策略 | SONIC 总分 | ScaleBFM 总分 |
+|---|---|---|
+| WB-WAM | 62.95 | 21.32 |
+| GR00T N1.7 | 48.88 | 17.35 |
+
+| 控制器 | 五点位置误差 (mm) | MPJPE (mm) | 根位置误差 (mm) | 关节角误差 (°) |
+|---|---|---|---|---|
+| SONIC | 1.753 | 1.556 | 1.177 | 0.395 |
+| ScaleBFM | 6.895 | 7.561 | 7.690 | 3.030 |
+
+误差是在每个 0.1 秒窗口内、对「数据集目标轨迹」算的。定性例子是一个跨障任务:高层给出的抬脚轨迹两种配置下都合理,ScaleBFM 执行时脚的轨迹偏离,碰到障碍物后摔倒。
+
+**sim-to-real(图 7,三个策略的平均成功率,%)**
+
+| 任务 | 仿真 | 真机 |
+|---|---|---|
+| 任务 1:跨过障碍物 | 80.00 | 63.33 |
+| 任务 2:跪下捡起瓶子再站起来 | 16.67 | 10.00 |
+| 任务 3:弯腰捡起洒水壶放到桌上 | 45.00 | 46.67 |
+| 任务 4:桌面取放 | 73.33 | 70.00 |
+| 平均 | 53.75 | 47.50 |
+
+真机每格是 30 次试验(3 个策略 × 10 次),所以任务 2 是 30 次里成功 3 次。策略是只用仿真数据训练、直接上真机的。
+
+仿真一列和主表的关系(我的核对):任务 3 和任务 4 的数字恰好等于主表任务 64 和任务 43 上三个策略的平均(45.00 和 73.33),物体和桌子也对得上。任务 1 和任务 2 在主表里找不到来源:六个跨障任务的三策略平均是 65.00 到 93.33,没有 80.00;酸奶瓶任务 71 是 6.67,不是 16.67。论文没有说明这两个任务的仿真评测用的是哪套配置、跑了多少次。
+
+**未见任务(表 11,成功率 %)**。「来源任务」一列和「训练任务 → 未见任务」的并排写法是我加的,用来对比同一个策略在原任务和变体上的成绩。
+
+| 未见任务 | 来源任务 | GR00T N1.7 | π0.5 | MotionWAM | WB-WAM |
+|---|---|---|---|---|---|
+| U1 篮子从地面到桌面 | 64(洒水壶) | 60 → 55 | 20 → 10 | 25 → 10 | 55 → 45 |
+| U2 箱子从柜顶到方桌 | 108(圆桌) | 60 → 15 | 35 → 0 | 10 → 0 | 65 → 15 |
+| U3 水瓶从桌面到篮子 | 27(圆柱) | 65 → 15 | 90 → 10 | 25 → 30 | 90 → 35 |
+| U4 木头玩具屋下移一层 | 70(罐子) | 0 → 75 | 95 → 15 | 65 → 0 | 95 → 65 |
+| 换物体四个任务平均 | | 40.00 | 8.75 | 10.00 | 40.00 |
+| U5 箱子从地面到桌面 | 88 加 27 | 5 | 0 | 0 | 0 |
+| U6 箱子从柜顶到架子 | 108 加 106 | 5 | 0 | 0 | 0 |
+| U7 拿起洒水壶再踢开门 | 46 加 15 | 5 | 15 | 0 | 5 |
+| U8 跨过圆木再拿洒水壶 | 11 加 46 | 5 | 0 | 0 | 0 |
+| 技能重组四个任务平均 | | 5.00 | 3.75 | 0.00 | 1.25 |
+
+关于 U5 的归类(我的核对):它的目标(把箱子从地面搬到桌面)在训练任务 96 和 102 里已经有了,只是换了箱子和桌子,所以更接近换物体。而且同一目标在训练任务内部就差别很大:任务 102 上这四个策略是 45 / 80 / 65 / 65,任务 96 上是 0 / 0 / 0 / 5。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-9"  data-section="Key Artifacts"><summary>Key Artifacts<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 关键图:
+  - 图 1、图 2、图 8–10:任务、动作和物体的示例,以及六类任务的分布。
+  - 图 3:采集框架(光学动捕、沉浸式 VR、MuJoCo、3DGS 重渲染)。
+  - 图 4:两个失败案例。GR00T N1.7 踩开了桶盖,但手没配合上;π0.5 开冰箱门时瓶子脱手。
+  - 图 5:跨障任务里 SONIC 和 ScaleBFM 的规划与执行对比。
+  - 图 6、图 7:仿真与真机的定性和定量对照。
+  - 图 11:3DGS 场景示例。
+- 关键表:
+  - 表 1:与 SIMPLE、OASIS、HumanoidArena 的规模对比。
+  - 表 2:动作多样性(ITD、IAD、动作熵)。
+  - 表 3:主结果。表 4、表 5:控制器对比。表 6、表 11:未见任务。
+  - 表 7:视觉增强的参数范围。表 8:训练超参数。
+  - 表 9:成功判据和阈值。表 10:长程任务的子目标和时限。这两张表决定了所有分数的含义。
+  - 表 12–17:六个策略在 121 个任务上的逐任务结果。
+  - 表 18–23:全部任务的物体、动作和指令。
+- 关键公式 / 定义 / 算法:式 (1)、(2) 是两种控制器配置下的策略接口;式 (3) 是 rollout 得分。
+- 这些证据分别支撑哪些结论:
+  - 「WB-WAM 最强」:表 3 加逐任务表,证据充分。
+  - 「姿态适应、全身协调、长程执行是难点」:表 3 支持;按模板拆开后更清楚,难的是跪、弯腰到底、边踩边放。
+  - 「低层跟踪偏差影响任务完成」:表 4、表 5、图 5,实验设计不对称,只能支持较弱的结论。
+  - 「零样本 sim-to-real 成立,仿真能反映真机」:图 6、图 7。前半句有数据,后半句只有 4 个均值点。
+  - 「换物体能泛化一些,技能重组几乎不行」:表 11,方向可信,数值噪声很大。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-10"  data-section="Findings"><summary>Findings<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 发现 1(论文):WB-WAM 以 62.95% 领先,六类里五类第一;作者猜测原因之一是它在预训练里用了大规模人体全身动作数据,这只是推测,没有消融。
+- 发现 2(论文):换成 ScaleBFM 后总分掉到原来的三分之一左右。
+- 发现 3(论文):四个真机任务上,仿真和真机的平均成功率接近(53.75% 对 47.50%)。
+- 发现 4(论文):换物体的未见任务最高 40%,技能重组的未见任务不超过 5%。我的补充:U7 和 U8 是两段已训练技能的顺序拼接。如果两段互不影响,把同一策略在两个来源任务上的成功率相乘,GR00T N1.7 的预期是 54%(U7)和 57%(U8),WB-WAM 是 30% 和 27%;实际 GR00T N1.7 都是 5%,WB-WAM 是 5% 和 0%。
+- 发现 5(我的计算):每个任务都挑六个策略里最好的,平均是 68.9%;WB-WAM 在 121 个任务里的 68 个上是最好或并列最好。
+- 发现 6(我的计算):难度主要由动作模板决定,而不是由类别名称决定。同属「全身协调」,推车推椅子 75%,跪下捡东西 8.5%。跪下捡东西是全场最难的模板,真机上也是 30 次成功 3 次。
+- 发现 7(我的计算):同一模板的不同实例之间差别很大。「把罐子下移一层架子」的三个任务,GR00T N1.7 的成功率是 65%、55%、0%;π0.5 是 60%、100%、95%。
+- 发现 8(我的对照):逐任务数字的噪声不小。GR00T N1.7 在训练过的任务 70 上是 0/20,在把罐子换成没见过的玩具屋的 U4 上是 15/20;π0.5 反过来,从 95% 掉到 15%。
+- 发现 9(跨论文对照):GR00T N1.7 在这里排第二(48.88%),在 HumanoidDojo 的 Main 上是 1.9%,垫底。两边是同一个机器人、同一个 SONIC token 接口。这基本可以确认,它在 HumanoidDojo 上的低分来自微调配方而不是模型能力。详见 Related Papers。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-11"  data-section="Strengths"><summary>Strengths<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 论文最有说服力的地方:
+  - 零样本 sim-to-real 是真做了的:策略只用仿真数据训练,直接上真机,4 个任务 120 次试验,包括跨障碍和跪下捡东西这类全身动作。HumanoidDojo 的真机部分是用真机数据另外训练的,两者不是一回事。
+  - 评测细则写得很全:每个成功判据的阈值(表 9)、每个长程任务的子目标和时限(表 10)、每个策略的超参数(表 8)、全部逐任务结果(表 12–17)。本笔记的所有复算都靠这些表。
+- 方法、数据、实验或问题设定的优势:
+  - 数据的保存方式好:400 Hz 的全量仿真状态,加上人的指令和机器人轨迹两份监督,可以重放、重渲染、换控制器接口。
+  - 每个任务约 120 条演示,比 HumanoidDojo 的 50 条多一倍以上。
+  - 第二个低层控制器是在全部 121 个任务上评的,不是挑几个任务。
+  - 未见任务的构造方式清楚:每个都写明是从哪个训练任务改来的、改了什么。
+  - 评测用最后一个 checkpoint,没有在测试集上挑模型。
+- 相比已有工作的有效推进:
+  - 下半身动作的覆盖(踢、跨、踩、跪、用膝盖顶门)确实比同类工作丰富。
+  - 六类划分让「踩踏板」和「边踩边放」这样的对照成为可能。
+  - 技能重组接近 0 的负面结果照实报告了。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-12"  data-section="Limitations"><summary>Limitations<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 假设、设定或适用范围的限制:
+  - 手只有开合两个状态,评测不到手指层面的操作。
+  - 任务很短。演示平均 10.5 秒(42.37 小时除以 14,510 条,我的计算);「长程」任务是 2 到 5 个子目标,时限 20–56 秒。
+  - 时限由演示的平均时长决定,但倍数没有给。如果时限偏紧,一部分失败是超时而不是做不到,论文没有区分这两种失败。
+  - 单一本体、单目头部相机。
+- 数据集、baseline、metric、ablation 或复现性的不足:
+  - 计分口径的四个问题见毒舌评论第二条。
+  - 没有不确定性:每个任务 20 次 rollout,每个策略训练一次,没有多 seed。发现 7 和发现 8 里的反常数字说明单个任务的成绩不稳。
+  - 没有上界:没有遥操作成功率,也没有演示重放成功率。任务 51(从地上抬起一个高圆柱)六个策略全是 0。
+  - 各策略按相同的 GPU 时长训练,batch 差 8 倍,实际见到的样本量不同;没有报告训练步数。
+  - Q4 只评了 4 个策略,Ψ0 和 OpenWAM 没有评,没有解释。
+  - 论文没有说明评测的 20 个配置与训练数据的配置是否不重合。
+  - 5.3 节说所选跨障任务在 SONIC 配置下成功率 80%,但表 12 里 GR00T N1.7 的六个跨障任务是 85–95%,WB-WAM 是 85–100%,都没有 80% 这个数。可能指的是另一组评测,论文没有说明。
+  - 复现门槛:每个策略 1,536 个 A100 小时。截至 2026-12-17,公开的评测只覆盖 36 个任务,3DGS 背景放出 65 个(论文是 384 个),所以论文里 121 个任务的结果目前无法复现(README)。README 写的轨迹数是 14,573 条,和论文的 14,510 条略有出入。
+  - 「约 200 小时」是同一批动作换背景重渲染的时长,不是 200 小时的演示。
+- 在真实机器人 / 部署场景中可能失效的条件(sim-to-real gap、泛化、硬件依赖等):
+  - 真机任务用的是重建过并调了物理参数的 6 个物体,对应的仿真任务是为这些物体搭的。换成没有重建过的物体,迁移效果未知。
+  - 真机每个策略每个任务 10 次,分策略的结果没有报告。图 7 里有两个任务的仿真数字和主表对不上(见 Evaluation)。
+  - 摔倒有判定规则,但没有统计摔倒次数;成功判据不要求动作结束后保持稳定。对真机部署来说,「完成了但随后摔倒」和「稳稳完成」是两回事,这里被记成同一个结果。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-13"  data-section="My Takeaways"><summary>My Takeaways<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 对机器人 / 具身智能研究的启发:
+  - 读 benchmark 的总分之前,先读成功判据表。这篇和 HumanoidDojo 的成功率不能直接比:这里是第一步满足就锁定;那边的 stage 判定带保持时长(例如抬离桌面后悬空保持 0.5 秒),任务成功还要求结束时目标状态成立,摔倒会直接终止(据那篇的论文和项目文档)。
+  - 任务数不等于行为多样性。更有信息量的单位是「动作模板」,以及同一模板不同实例之间的方差。
+  - 同一个模型在两个 benchmark 上可以差出 47 个点(GR00T N1.7)。benchmark 的排名测的是「模型 × 微调配方」,配方不到位时,排名说明不了模型。
+  - 「单项技能能做,合起来就不行」在这里有数据:踩踏板 91%,放东西 54%,边踩边放 29%;换物体 40%,技能重组不超过 5%。
+  - (我的判断,和安全研究线相关)两篇 benchmark 都检测摔倒,都没有把摔倒当成结果报告。这篇更进一步,按字面允许「成功后摔倒」计为成功。评测代码已经公开(目前 36 个任务)。把 rollout 在判定成功后继续跑 1 到 2 秒,统计其中失稳或摔倒的比例,是一个成本很低、而且直接指向部署风险的再分析。
+- 可复用的方法:
+  - 演示同时存人的指令和机器人轨迹,为换控制器留接口。
+  - 先采纯物理轨迹,后期再渲染多种背景。
+  - 未见任务的构造模板:在已有任务上换物体,或把两个已有任务的目标拼起来。
+  - 表 9 那样把每个判据的阈值写成表。
+- 可能的后续问题:
+  - 用 ScaleBFM 重新遥操作采一批演示,再比一次,差距还剩多少?
+  - 成功判据加上「保持一小段时间且不摔」之后,各策略的分数掉多少?</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-14"  data-section="Related Papers"><summary>Related Papers<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 前置阅读:
+  - SONIC(Luo et al., Science Robotics 2026):采集和评测都用它做低层控制器。
+  - ScaleBFM(arXiv:2607.15163):第二个低层控制器。
+  - WB-WAM(Qin et al., 2026):本文的第一名,想理解它为什么领先需要读它的预训练数据。
+  - VLK(Wang et al., 2026):3DGS 重建场景加视觉随机化的做法来源。
+- 后续阅读:
+  - LocoManiLab(arXiv:2610.30876):摘要里的规模更大,也做了跨控制器和仿真真机对应,值得读全文后和本篇对比。
+  - HUMANO(arXiv:2611.41337):100 个任务,7 种 OOD 设置,同样走 SONIC 接口。
+- 可对比论文:本库里的【arXiv&#x27;2026】humanoiddojo。两篇用同一个机器人和同一个低层控制器,对比如下(HumanoidDojo 一列来自那篇的笔记,部分细节出自其项目文档):
+
+| 维度 | LocoMan | HumanoidDojo |
+|---|---|---|
+| 仿真任务 | 121 个(我粗略归并为五十多个模板) | 40 个,另有 4 个五指手任务 |
+| 每任务演示 | 约 120 条,平均 10.5 秒 | 50 条 |
+| 手 | 二值开合 | 14 维手指关节目标;另有 20-DoF 五指手和仿真触觉 |
+| 成功判据 | 首次满足即锁定,不要求保持 | stage 判定带保持时长,并要求结束时目标状态成立;摔倒即终止 |
+| 时限 | 10–58 秒,随任务而定 | 180 秒 |
+| 部分得分 | 只有长程任务,子目标等权 | 所有任务,stage 按难度和重要性加权 |
+| 训练预算 | 每个策略 32 块 A100 跑 48 小时 | 每个策略 40,000 步,batch 128 |
+| 低层控制器 | SONIC 和 ScaleBFM | 只有 SONIC |
+| 真机 | 4 个对应任务,零样本,3 个策略各 10 次 | 4 个不对应的任务,用真机数据另训 |
+| 未见任务 | 8 个 | 无 |
+| 共同评的策略成绩 | GR00T N1.7 48.88,π0.5 48.02,Ψ0 27.28 | GR00T N1.7 1.9,π0.5 21.5,Ψ0 12.0 |
+
+- 最接近的相关工作:论文自己选的是 SIMPLE、OASIS、HumanoidArena;按规模和实验设计,我认为更接近的是 LocoManiLab 和 HUMANO。
+- 关键差异:
+  - 相对 SIMPLE:遥操作是全身的,而不是上半身目标加底盘速度命令。
+  - 相对 HumanoidArena 和 OASIS:任务数量多一到两个数量级。
+  - 相对 HumanoidDojo:多了换控制器、零样本 sim-to-real 和未见任务;少了手指级操作、触觉、stage 加权评分和工业零售场景。
+  - 三个共同评过的策略在两个 benchmark 上的相对顺序不同:这里 GR00T N1.7 和 π0.5 并列、Ψ0 最低;HumanoidDojo 上 π0.5 最高、GR00T N1.7 最低。对比 LocoManiLab 和 HUMANO 的部分只基于摘要。</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details><details class="section" id="sec-15"  data-section="Open Questions"><summary>Open Questions<button class="chat-toggle" type="button" title="就这段提问">💬<span class="chat-badge"></span></button></summary><div class="md"><textarea hidden>- 表 5 的「数据集目标轨迹」到底是人的参考动作,还是数据集里记录的机器人轨迹?这决定了这张表能说明什么。
+- 如果演示是用 ScaleBFM 采的,SONIC 配置会不会同样掉分?
+- 分策略看,仿真排名和真机排名一致吗?WB-WAM 在真机上还是第一吗?
+- 长程任务的完整成功率是多少?
+- 成功判据加上「保持并站稳」之后,下肢控制这一类还剩多少分?
+- 时限是演示平均时长的几倍?失败里有多少是超时?
+- 同一模板不同实例之间的巨大差异(同一策略 0% 到 65%)来自物体几何、初始配置,还是单次训练的随机性?
+- 跪下捡东西为什么六个策略全部不超过 15%?是 SONIC 跟不住跪姿,是跪姿本身就接近摔倒判定线(骨盆低于 0.4 m 持续 0.5 秒即终止),还是演示本身就少?
+- 图 7 里任务 1 和任务 2 的仿真数字来自哪套配置?</textarea></div><div class="chat" hidden><div class="chat-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就这一部分向 Claude 提问，回答基于论文全文与本笔记…"></textarea><button class="chat-send" type="button">发送</button></div></div></details>
+  </main>
+</div>
+<script>
+function renderMarkdown(src){
+  var math=[];
+  src=src.replace(/\$\$([\s\S]+?)\$\$/g,function(_,x){math.push([x,true]);return "\u0091MJX"+(math.length-1)+"\u0092";});
+  src=src.replace(/\$([^\$\n]+?)\$/g,function(_,x){math.push([x,false]);return "\u0091MJX"+(math.length-1)+"\u0092";});
+  var out=marked.parse(src);
+  out=out.replace(/\u0091MJX(\d+)\u0092/g,function(m,i){
+    var t=math[i][0],d=math[i][1];
+    try{return katex.renderToString(t,{displayMode:d,throwOnError:false});}catch(e){return m;}
+  });
+  return out;
+}
+function renderAll(){
+  marked.setOptions({gfm:true,breaks:false});
+  document.querySelectorAll(".md").forEach(function(el){
+    var ta=el.querySelector("textarea");
+    if(!ta)return;
+    el._src=ta.value;   // keep the markdown source: it is sent along with in-note questions
+    el.innerHTML=renderMarkdown(ta.value);
+    if(window.hljs)el.querySelectorAll("pre code").forEach(function(b){hljs.highlightElement(b);});
+  });
+}
+/* Put the "ask" button next to where the selection was finished and always inside the
+   viewport. pt = mouse-release point {x,y,up}; without it (keyboard selection) the end of
+   the selected text is used. The range's bounding box is deliberately not used: for a
+   long or multi-column selection its corner can be far away or scrolled off screen. */
+function placeAskButton(btn,pt,range){
+  var x,y,up=false;
+  if(pt){x=pt.x;y=pt.y;up=!!pt.up;}
+  else{
+    var rs=range.getClientRects(),b=null;
+    for(var i=rs.length-1;i>=0;i--){if(rs[i].width>=1&&rs[i].height>=1){b=rs[i];break;}}
+    if(!b)b=range.getBoundingClientRect();
+    x=b.right;y=b.bottom-b.height/2;
+  }
+  btn.hidden=false;
+  var w=btn.offsetWidth||76,h=btn.offsetHeight||30;
+  var vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  var left=Math.max(8,Math.min(x+10,vw-w-8));
+  var top=up?(y-h-14):(y+14);
+  if(top+h>vh-8)top=y-h-14;
+  if(top<8)top=Math.min(y+14,vh-h-8);
+  btn.style.left=(left+window.scrollX)+"px";
+  btn.style.top=(Math.max(8,top)+window.scrollY)+"px";
+}
+window.placeAskButton=placeAskButton;
+function initTheme(){
+  var saved=localStorage.getItem("pr-theme");
+  if(saved)document.documentElement.setAttribute("data-theme",saved);
+  var btn=document.getElementById("themeBtn");
+  if(btn)btn.onclick=function(){
+    var cur=document.documentElement.getAttribute("data-theme");
+    var next=cur==="dark"?"light":(cur==="light"?"dark":
+      (matchMedia("(prefers-color-scheme:dark)").matches?"light":"dark"));
+    document.documentElement.setAttribute("data-theme",next);
+    localStorage.setItem("pr-theme",next);
+  };
+}
+function initProgress(){
+  var bar=document.querySelector(".progress");if(!bar)return;
+  addEventListener("scroll",function(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;
+    bar.style.width=(max>0?(h.scrollTop/max*100):0)+"%";
+  });
+}
+function initToc(){
+  var links=[].slice.call(document.querySelectorAll(".toc a"));
+  if(!links.length)return;
+  addEventListener("scroll",function(){
+    var best=null,bt=-1e9;
+    links.forEach(function(a){
+      var el=document.querySelector(a.getAttribute("href"));if(!el)return;
+      var top=el.getBoundingClientRect().top;
+      if(top<120&&top>bt){bt=top;best=a;}
+    });
+    links.forEach(function(a){a.classList.toggle("active",a===best);});
+  });
+}
+window.renderMarkdown=renderMarkdown;
+function boot(){renderAll();initTheme();initProgress();initToc();}
+if(document.readyState!=="loading")setTimeout(boot,60);else addEventListener("DOMContentLoaded",function(){setTimeout(boot,60);});
+</script>
+<script>
+(function(){
+  var SLUG="\u3010arXiv'2026\u3011locoman";
+  var EMBED={}; try{EMBED=JSON.parse(document.getElementById("chat-data").textContent||"{}");}catch(e){}
+  var LS="pr-chat:"+SLUG;
+  function migrate(o){o=o||{};
+    if(o.sections===undefined&&o.highlights===undefined)return {sections:o||{},highlights:[]};
+    return {sections:o.sections||{},highlights:o.highlights||[]};}
+  var state=migrate(EMBED);
+  try{var ls=JSON.parse(localStorage.getItem(LS)||"null"); if(ls)state=migrate(ls);}catch(e){}
+  var srvUp=false, model="sonnet", hlSeq=0;
+  state.highlights.forEach(function(h){var m=/^h(\d+)$/.exec(h.id||"");if(m)hlSeq=Math.max(hlSeq,+m[1]);if(!h.thread)h.thread=[];});
+
+  function cssEsc(s){return String(s).replace(/["\\]/g,"\\$&");}
+  function renderBot(el,text){
+    if(window.renderMarkdown){try{el.innerHTML=window.renderMarkdown(text);
+      if(window.hljs)el.querySelectorAll("pre code").forEach(function(b){hljs.highlightElement(b);});
+      return;}catch(e){}}
+    el.textContent=text;
+  }
+  function renderMsgs(container,thread){
+    container.innerHTML="";
+    (thread||[]).forEach(function(m){
+      var d=document.createElement("div");
+      d.className="msg "+(m.role==="user"?"user":(m.role==="error"?"err":"bot"));
+      if(m.role==="user")d.textContent=m.content; else renderBot(d,m.content);
+      container.appendChild(d);
+    });
+    container.scrollTop=container.scrollHeight;
+  }
+  function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}}
+  function saveServer(){ if(srvUp)fetch("/api/save",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({slug:SLUG,chats:state})}).catch(function(){}); }
+  function saveAll(){saveLocal();saveServer();}
+  function askServer(payload){
+    return fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(Object.assign({slug:SLUG,model:model},payload))})
+      .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});});
+  }
+  function needServer(){alert("本地服务未连接。请先运行：\nbash .claude/skills/paper-deep-reading/scripts/chat.sh\n然后从打开的 http://localhost 地址访问本页。");}
+  function sectionEl(sec){return document.querySelector('details[data-section="'+cssEsc(sec)+'"]');}
+  function sectionText(d){var md=d&&d.querySelector(".md");return md?(md._src||md.innerText||""):"";}
+
+  /* ---------- per-section chat ---------- */
+  function badge(d){var sec=d.getAttribute("data-section");var b=d.querySelector(".chat-badge");
+    var n=(state.sections[sec]||[]).filter(function(m){return m.role==="user";}).length;
+    if(n){b.textContent=n;b.classList.add("show");}else b.classList.remove("show");}
+  function sendSection(d){
+    var sec=d.getAttribute("data-section"),q=d.querySelector(".chat-q"),btn=d.querySelector(".chat-send"),log=d.querySelector(".chat-log");
+    var text=q.value.trim(); if(!text)return; if(!srvUp){needServer();return;}
+    state.sections[sec]=state.sections[sec]||[]; state.sections[sec].push({role:"user",content:text});
+    q.value=""; renderMsgs(log,state.sections[sec]); badge(d); saveLocal();
+    var pend=document.createElement("div");pend.className="msg bot pending";pend.textContent="Claude 思考中…";log.appendChild(pend);log.scrollTop=log.scrollHeight;btn.disabled=true;
+    askServer({section:sec,section_text:sectionText(d),history:state.sections[sec].slice(0,-1),question:text})
+    .then(function(res){ if(res.ok&&res.j.answer)state.sections[sec].push({role:"bot",content:res.j.answer});
+      else state.sections[sec].push({role:"error",content:"出错："+(res.j.error||"未知错误")});
+      renderMsgs(log,state.sections[sec]);badge(d);saveAll();btn.disabled=false; })
+    .catch(function(e){ state.sections[sec].push({role:"error",content:"请求失败："+e}); renderMsgs(log,state.sections[sec]);saveLocal();btn.disabled=false; });
+  }
+  function initSections(){
+    document.querySelectorAll("details[data-section]").forEach(function(d){
+      var panel=d.querySelector(".chat"),log=d.querySelector(".chat-log"),toggle=d.querySelector(".chat-toggle"),q=d.querySelector(".chat-q"),btn=d.querySelector(".chat-send");
+      renderMsgs(log,state.sections[d.getAttribute("data-section")]); badge(d);
+      toggle.onclick=function(ev){ev.preventDefault();ev.stopPropagation();
+        if(!d.open)d.open=true; panel.hidden=!panel.hidden; toggle.classList.toggle("active",!panel.hidden); if(!panel.hidden)q.focus();};
+      btn.onclick=function(){sendSection(d);};
+      q.addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();sendSection(d);}});
+    });
+  }
+
+  /* ---------- highlight anchoring ----------
+     A section body is flattened into one string: every text node contributes its text and
+     every rendered formula contributes "$tex$" as a single unit (a formula cannot be split,
+     so it is highlighted whole). Highlights are stored as [start,end) offsets' text in this
+     string, which keeps "what was selected", "what gets coloured" and "what is found again
+     after a rebuild" the same thing. */
+  function texOf(k){var an=k.querySelector("annotation");return an&&an.textContent?"$"+an.textContent+"$":"";}
+  function fullMap(md){
+    var full="",map=[];
+    (function walk(node){
+      for(var c=node.firstChild;c;c=c.nextSibling){
+        if(c.nodeType===3){ if(c.nodeValue){map.push({node:c,start:full.length,len:c.nodeValue.length});full+=c.nodeValue;} }
+        else if(c.nodeType===1){
+          if(c.matches(".chat, .hl-panel, textarea"))continue;
+          if(c.classList.contains("katex")){var t=texOf(c);
+            if(t){map.push({node:c,start:full.length,len:t.length,atom:true});full+=t;} continue;}
+          walk(c);
+        }
+      }
+    })(md);
+    return {full:full,map:map};
+  }
+  /* DOM range -> offsets in the flattened string (null if it covers no text). */
+  function rangeOffsets(md,range){
+    var fm=fullMap(md),a=-1,b=-1;
+    fm.map.forEach(function(m){
+      if(!range.intersectsNode(m.node))return;
+      var s=0,e=m.len;
+      if(!m.atom){
+        if(m.node===range.startContainer)s=range.startOffset;
+        if(m.node===range.endContainer)e=range.endOffset;
+        if(e<=s)return;
+      }
+      if(a<0)a=m.start+s;
+      b=m.start+e;
+    });
+    if(a<0)return null;
+    while(a<b&&/\s/.test(fm.full.charAt(a)))a++;
+    while(b>a&&/\s/.test(fm.full.charAt(b-1)))b--;
+    return b>a?{a:a,b:b,full:fm.full}:null;
+  }
+  function wrapOffsets(md,a,b,id){
+    fullMap(md).map.forEach(function(m){
+      var s=Math.max(a,m.start),e=Math.min(b,m.start+m.len); if(e<=s)return;
+      var mk=document.createElement("mark");mk.className="hl";mk.dataset.hlId=id;
+      if(m.atom){
+        var t=m.node, par=t.parentNode;
+        if(par&&par.classList&&par.classList.contains("katex-display")){t=par;mk.classList.add("hl-blk");}
+        t.parentNode.insertBefore(mk,t); mk.appendChild(t); return;
+      }
+      var r=document.createRange();r.setStart(m.node,s-m.start);r.setEnd(m.node,e-m.start);
+      try{r.surroundContents(mk);}catch(err){}
+    });
+  }
+  function unwrapMarks(id){
+    marksOf(id).forEach(function(m){var p=m.parentNode; while(m.firstChild)p.insertBefore(m.firstChild,m); p.removeChild(m); p.normalize();});
+  }
+  function marksOf(id){return Array.prototype.slice.call(document.querySelectorAll('mark.hl[data-hl-id="'+cssEsc(id)+'"]'));}
+  function bindMarks(hl){marksOf(hl.id).forEach(function(mk){mk.onclick=function(ev){ev.stopPropagation();openPanel(hl,mk);};});}
+  function locateAndWrap(hl){
+    var d=sectionEl(hl.section); if(!d)return false;
+    var md=d.querySelector(".md"),fm=fullMap(md); if(!fm.full)return false;
+    var idx=-1;
+    if(hl.before||hl.after){var probe=(hl.before||"")+hl.quote+(hl.after||"");var p=fm.full.indexOf(probe);if(p>=0)idx=p+(hl.before||"").length;}
+    if(idx<0)idx=fm.full.indexOf(hl.quote);
+    if(idx<0)return false;
+    wrapOffsets(md,idx,idx+hl.quote.length,hl.id); bindMarks(hl); return marksOf(hl.id).length>0;
+  }
+  function reapplyAll(){state.highlights.slice().forEach(function(hl){locateAndWrap(hl);});}
+
+  /* ---------- anchored thread panel ---------- */
+  var openCard=null;
+  function closeCard(){if(openCard){openCard.remove();openCard=null;}
+    document.querySelectorAll("mark.hl.active").forEach(function(m){m.classList.remove("active");});}
+  function place(card,anchor){var r=anchor.getBoundingClientRect();
+    card.style.top=(r.bottom+window.scrollY+6)+"px";
+    var maxL=window.scrollX+document.documentElement.clientWidth-card.offsetWidth-12;
+    card.style.left=Math.max(12+window.scrollX,Math.min(r.left+window.scrollX,maxL))+"px";}
+  function makeDraggable(card,handle){
+    handle.classList.add("hl-drag");
+    handle.addEventListener("mousedown",function(e){
+      if(e.target.closest("button"))return;
+      e.preventDefault();
+      var sx=e.clientX,sy=e.clientY,ox=parseFloat(card.style.left)||0,oy=parseFloat(card.style.top)||0;
+      function mv(ev){card.style.left=(ox+ev.clientX-sx)+"px";card.style.top=(oy+ev.clientY-sy)+"px";}
+      function up(){document.removeEventListener("mousemove",mv);document.removeEventListener("mouseup",up);}
+      document.addEventListener("mousemove",mv);document.addEventListener("mouseup",up);
+    });
+  }
+  function openPanel(hl,anchor){
+    closeCard();
+    marksOf(hl.id).forEach(function(m){m.classList.add("active");});
+    var card=document.createElement("div");card.className="hl-panel";
+    card.innerHTML='<div class="hl-head"><span class="hl-quote"></span><span class="hl-actions"><button class="hl-del" title="删除高亮及对话">🗑</button><button class="hl-close" title="隐藏对话">✕</button></span></div><div class="hl-log"></div><div class="chat-input"><textarea class="chat-q" rows="2" placeholder="就选中这段提问…"></textarea><button class="chat-send">发送</button></div>';
+    card.querySelector(".hl-quote").textContent="“"+(hl.quote.length>64?hl.quote.slice(0,64)+"…":hl.quote)+"”";
+    document.body.appendChild(card);openCard=card;
+    var log=card.querySelector(".hl-log"),q=card.querySelector(".chat-q"),send=card.querySelector(".chat-send");
+    renderMsgs(log,hl.thread); place(card,anchor); makeDraggable(card,card.querySelector(".hl-head")); q.focus();
+    card.querySelector(".hl-close").onclick=function(){closeCard();};
+    card.querySelector(".hl-del").onclick=function(){ if(!confirm("删除这个高亮及其对话？"))return;
+      unwrapMarks(hl.id);
+      state.highlights=state.highlights.filter(function(x){return x.id!==hl.id;}); saveAll(); closeCard(); };
+    function doSend(){var text=q.value.trim(); if(!text)return; if(!srvUp){needServer();return;}
+      hl.thread.push({role:"user",content:text}); q.value=""; renderMsgs(log,hl.thread); saveLocal();
+      var pend=document.createElement("div");pend.className="msg bot pending";pend.textContent="Claude 思考中…";log.appendChild(pend);log.scrollTop=log.scrollHeight;send.disabled=true;
+      askServer({section:hl.section,quote:hl.quote,section_text:sectionText(sectionEl(hl.section)),history:hl.thread.slice(0,-1),question:text})
+      .then(function(res){ if(res.ok&&res.j.answer)hl.thread.push({role:"bot",content:res.j.answer});
+        else hl.thread.push({role:"error",content:"出错："+(res.j.error||"未知错误")});
+        renderMsgs(log,hl.thread);saveAll();send.disabled=false; })
+      .catch(function(e){ hl.thread.push({role:"error",content:"请求失败："+e}); renderMsgs(log,hl.thread);saveLocal();send.disabled=false; });
+    }
+    send.onclick=doSend; q.addEventListener("keydown",function(e){if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();doSend();}});
+  }
+
+  /* ---------- selection -> ask button -> new highlight ---------- */
+  var askBtn=null,pending=null,downPt=null;
+  function mdOf(node){var el=node.nodeType===3?node.parentElement:node;return el?el.closest(".md"):null;}
+  function ensureAskBtn(){ if(askBtn)return;
+    askBtn=document.createElement("button");askBtn.className="hl-ask";askBtn.textContent="💬 提问";askBtn.hidden=true;
+    document.body.appendChild(askBtn);
+    askBtn.onmousedown=function(ev){ev.preventDefault();};
+    askBtn.onclick=function(ev){ev.stopPropagation(); var p=pending; hideAsk(); if(p)createFromRange(p.md,p.range);};
+  }
+  function hideAsk(){if(askBtn)askBtn.hidden=true;pending=null;}
+  /* A selection often ends just outside the section body (triple-click, dragging past the
+     last line, starting on the heading). Keep the part that lies inside one section body. */
+  function clampToBody(r){
+    var m1=mdOf(r.startContainer),m2=mdOf(r.endContainer),md=m1||m2;
+    if(!md){ var all=document.querySelectorAll("details[data-section][open] > .md");
+      for(var i=0;i<all.length;i++){ if(r.intersectsNode(all[i])){md=all[i];break;} } }
+    if(!md)return null;
+    var c=r.cloneRange();
+    if(m1!==md)c.setStart(md,0);
+    if(m2!==md)c.setEnd(md,md.childNodes.length);
+    return {md:md,range:c};
+  }
+  function onSel(pt){
+    var sel=window.getSelection(); if(!sel||sel.isCollapsed||!sel.rangeCount){hideAsk();return;}
+    var c=clampToBody(sel.getRangeAt(0));
+    if(!c||!rangeOffsets(c.md,c.range)){hideAsk();return;}
+    ensureAskBtn(); pending=c; window.placeAskButton(askBtn,pt,c.range);
+  }
+  function toast(msg){var t=document.createElement("div");t.className="pr-toast";t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove();},2600);}
+  function createFromRange(md,range){
+    var d=md.closest("details[data-section]"); if(!d)return;
+    var o=rangeOffsets(md,range); if(!o){toast("这段选区里没有可提问的文字");return;}
+    var hl={id:"h"+(++hlSeq),section:d.getAttribute("data-section"),quote:o.full.slice(o.a,o.b),
+      before:o.full.slice(Math.max(0,o.a-24),o.a),after:o.full.slice(o.b,o.b+24),thread:[]};
+    wrapOffsets(md,o.a,o.b,hl.id);
+    var mk=marksOf(hl.id)[0]; if(!mk){toast("无法定位选区");return;}
+    bindMarks(hl); state.highlights.push(hl); saveAll();
+    window.getSelection().removeAllRanges();
+    openPanel(hl,mk);
+  }
+
+  function initServerBar(){
+    var bar=document.getElementById("srv"),sel=document.getElementById("modelSel");
+    if(sel){sel.onchange=function(){model=sel.value;};model=sel.value;}
+    fetch("/api/health").then(function(r){return r.json();}).then(function(){
+      srvUp=true;bar.className="srv up";bar.querySelector(".srv-t").textContent="本地服务已连接 · Max";
+    }).catch(function(){
+      srvUp=false;bar.className="srv down";bar.querySelector(".srv-t").textContent="服务未连接（只读）";
+    });
+  }
+
+  document.addEventListener("mousedown",function(e){ if(askBtn&&askBtn.contains(e.target))return; downPt={x:e.clientX,y:e.clientY}; hideAsk(); });
+  document.addEventListener("mouseup",function(e){ if(askBtn&&askBtn.contains(e.target))return;
+    var pt={x:e.clientX,y:e.clientY,up:!!(downPt&&e.clientY<downPt.y-4)}; setTimeout(function(){onSel(pt);},10); });
+  document.addEventListener("keyup",function(e){            // Shift+arrow selections
+    if(!(e.shiftKey||e.key==="Shift"))return; if(e.target&&/^(TEXTAREA|INPUT)$/.test(e.target.tagName))return; onSel(null); });
+  document.addEventListener("click",function(e){
+    if(!openCard)return; if(openCard.contains(e.target))return;
+    if(e.target.closest&&e.target.closest("mark.hl"))return; closeCard(); });
+
+  function start(){initSections();reapplyAll();ensureAskBtn();initServerBar();}
+  if(document.readyState!=="loading")setTimeout(start,150);else addEventListener("DOMContentLoaded",function(){setTimeout(start,150);});
+})();
+</script>
+</body></html>
